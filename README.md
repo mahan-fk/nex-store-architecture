@@ -15,4 +15,4 @@ The source code is kept private by design to protect proprietary business logic 
 ## The Case Study (PDF)
 For a deep-dive into the engineering decisions, trade-offs, and the event-ordering bug I root-caused and fixed upstream in the Vercel AI SDK, read the full 10-page technical case study:
 
-👉 **[Download / View MahanFakhimi_Case_Study.pdf](./MahanFakhimi_Case_Study.pdf)**
+👉 **[Download / View mahan-fakhimi-case-study.pdf](./mahan-fakhimi-case-study.pdf)**
