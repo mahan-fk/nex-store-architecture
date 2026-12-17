@@ -1,18 +1,88 @@
 # nex-store — System Architecture & Case Study
 
-**nex-store** is production-ready in engineering and pre-launch in operation: no traffic, no users yet. It is a bilingual (FA/EN, RTL) AI-agent e-commerce SaaS built for small merchants, built solo from the ground up over 9 months.
+> A bilingual (FA/EN, RTL) AI-agent e-commerce SaaS for small merchants who sell through Telegram and cannot hire a dev team. The owner talks, the agent drafts a plan, the owner approves, the server executes. Built solo over nine months.
 
-## Why is the code private?
-The source code is kept private by design to protect proprietary business logic and ensure data security. However, I believe in radical verifiability. This repository serves as the public proof of the system's scale, safety, and engineering depth.
+**Status:** engineering complete, pre-launch in operation — no traffic, no users yet. Not a live product; a verified engineering case study.
 
-## Technical Highlights
-- **Architecture:** NestJS backend, hybrid LangChain + LangGraph orchestration, and Vercel AI SDK for transport.
-- **Scale:** ~167K LOC, 100 registered tools in a governed registry.
-- **Safety Runtime:** 51 state-mutating tools enforce 13 hard-deny rules before any execution; 44 PII detectors; 15 Generative UI primitives.
-- **Testing Rigor:** 2,500+ unit tests, 195 e2e tests, and 169 eval scenarios.
-- **Delivery:** 865 commits across 167 active days (solo).
+**Proof:** [mahan-fakhimi-case-study.pdf](./mahan-fakhimi-case-study.pdf) — full 10-page technical case study, tagged PDF, every metric traced to the repository.
 
-## The Case Study (PDF)
-For a deep-dive into the engineering decisions, trade-offs, and the event-ordering bug I root-caused and fixed upstream in the Vercel AI SDK, read the full 10-page technical case study:
+## Why it exists
 
-👉 **[Download / View mahan-fakhimi-case-study.pdf](./mahan-fakhimi-case-study.pdf)**
+Small shop owners in Iran sell through Telegram and cannot hire a dev team. nex-store gives them a store that runs itself: the owner describes what they want in natural language, the agent plans, the owner approves, and the server executes safely. The hard problem was not "calling an LLM" — it was making an agent that can mutate money, inventory, and customer data without ever acting unilaterally, and proving that claim with reproducible evidence rather than assertions.
+
+## What is in this repository
+
+The source code is private by design (proprietary business logic, data security). This repository is the public proof of the system's scale, safety, and engineering depth:
+
+| Artifact | Description |
+|---|---|
+| `mahan-fakhimi-case-study.pdf` | 10-page tagged case study: architecture, safety runtime, money safety, testing, trade-offs, and the Vercel AI SDK bug I root-caused and fixed upstream. |
+| `README.md` | This file — summary, decisions, verification pointers. |
+
+Everything else (commits, tests, evals) is evidenced inside the PDF with `file:line` and `git` references.
+
+## Stack and key decisions
+
+- **Backend:** NestJS (Node.js/TypeScript), Fastify, PostgreSQL, Redis, Drizzle.
+- **Agent orchestration:** hybrid LangChain + LangGraph (stateful graphs, human-in-the-loop approval).
+- **Transport/UI:** Vercel AI SDK (streaming, tool calling), React 19, Next.js, bilingual FA/EN with RTL.
+- **Safety:** a governed tool-contract registry — 100 tools (98 domain + 2 meta), each declaring access type, risk tier, and confirmation requirement.
+
+Decisions I would defend in an interview:
+
+1. **Agent proposes, server disposes.** The model never executes a state-mutating action. Every mutation goes through a server-side gate with 13 hard-deny rules and risk scoring. Trade-off: more latency and code, but a hallucination cannot move money.
+2. **Tools as contracts, not functions.** Each tool declares its schema, risk, and side effects in one `defineTool()` call; the registry enforces them. Trade-off: more boilerplate, but 100 tools stay auditable.
+3. **Money safety end to end.** Monetary operations use integer minor units, idempotency keys, and a double-entry ledger. Trade-off: slower iteration, but no floating-point money bugs.
+
+## Architecture (high level)
+
+```mermaid
+flowchart LR
+  Owner["Shop owner (Telegram)"] -->|natural language| Agent["Agent (LangGraph)"]
+  Agent -->|drafts plan| Gate["Safety gate (13 hard-deny rules, risk scoring, PII)"]
+  Gate -->|approved plan| Server["NestJS server (tool contracts)"]
+  Server -->|mutations| DB[(PostgreSQL + Redis)]
+  Server -->|streams| UI["Generative UI (15 primitives)"]
+  Agent -.->|transport| VAI["Vercel AI SDK"]
+```
+
+The agent proposes; the server disposes. PII detection (44 detectors) and redaction run before any output leaves the system.
+
+## Scale and verification
+
+All numbers below were computed from the repository (`git`, `rg`, `tokei`, `wc -l`), with the method stated next to each in the case study.
+
+| Metric | Value | Source |
+|---|---|---|
+| TypeScript/TSX lines | ~167K (~94K prod / ~73K test) | `git ls-files` + tokei |
+| Registered tools | 100 (98 domain + 2 meta) | governed registry |
+| State-mutating tools with hard-deny rules | 51 tools / 13 rules | safety runtime |
+| PII detectors | 44 | safety runtime |
+| Generative UI primitives | 15 | UI layer |
+| Unit + integration tests | 2,500+ | `rg` count |
+| End-to-end tests | 195 | Playwright |
+| Eval scenarios | 169 | eval suite |
+| Commits / active days | 865 / 167 | `git log`, single author |
+| Development window | 2026-01-30 → 2026-11-07 | `git log` |
+
+## Testing and verification
+
+- Unit, integration, and e2e tests run in CI (GitHub Actions).
+- 169 eval scenarios cover agent behavior, tool routing, and safety decisions.
+- Every metric on the cover was recomputed from the repo; the method is stated next to each number.
+- The one claim that leaves this machine is a click away: I root-caused and fixed an event-ordering bug in Vercel's `@ai-sdk/langchain` (issue #21548 → PR #21552, merged, shipped in 3.0.119 + v6 backport 2.0.302 — about 44.5 hours from report to release).
+
+## Limitations and next steps
+
+- **Not in production.** No traffic, no users. "Production-oriented in engineering" means the code is built and tested to production standards; it is not a claim of live operation.
+- **Solo build.** Bus factor of one; no second reviewer on most decisions.
+- **No public demo.** The code is private, so the case study PDF is the reproducible evidence. A 3-minute architecture walkthrough video is the highest-leverage next step.
+- **Deferred work:** public hosting of the resume PDFs, and a hosted read-only demo of the agent loop.
+
+## Authorship
+
+Built solo by Mahan Fakhimi (Tehran, Iran, UTC+3:30) over nine months (2026-01-30 → 2026-11-07), 865 commits across 167 active days, single author. Independent contractor (B2B). Contact: dev.mahanfakhimi@gmail.com · Telegram @mahan_fk_dev · https://github.com/mahan-fk
+
+## License
+
+Source code is private. The case study PDF in this repository is provided for review and evaluation purposes. All rights reserved unless stated otherwise.
