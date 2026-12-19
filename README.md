@@ -46,7 +46,7 @@ flowchart LR
   Agent -.->|transport| VAI["Vercel AI SDK"]
 ```
 
-The agent proposes; the server disposes. PII detection (44 detectors) and redaction run before any output leaves the system.
+The agent proposes; the server disposes. PII detection (38 detectors) and redaction run before any output leaves the system.
 
 ## Scale and verification
 
@@ -60,7 +60,7 @@ All numbers below were computed from the repository (`git`, `rg`, `tokei`, `wc -
 | PII detectors | 44 | safety runtime |
 | Generative UI primitives | 15 | UI layer |
 | Unit + integration tests | 2,500+ | `rg` count |
-| End-to-end tests | 195 | Playwright |
+| End-to-end tests | 220+ | Playwright |
 | Eval scenarios | 169 | eval suite |
 | Commits / active days | 865 / 167 | `git log`, single author |
 | Development window | 2026-01-30 → 2026-11-07 | `git log` |
