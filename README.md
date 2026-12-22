@@ -60,7 +60,7 @@ All numbers below were computed from the repository (`git`, `rg`, `tokei`, `wc -
 | State-mutating tools with hard-deny rules | 51 handlers / 13 rules | safety runtime |
 | PII detectors | 38 | safety runtime |
 | Generative UI components | 27 (26 model-visible + 1 system-only) | UI layer |
-| Unit + integration test cases | 3,500+ (619 files) | `rg` count |
+| Unit + integration test cases | 3,500+ (620 files) | `rg` count |
 | End-to-end tests | 220+ | Playwright |
 | Eval scenarios | 169 | eval suite |
 | State channels | 22 | LangGraph state schema |
