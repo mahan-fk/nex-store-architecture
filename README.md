@@ -1,6 +1,6 @@
 # nex-store — System Architecture & Case Study
 
-> A bilingual (FA/EN, RTL) AI-agent e-commerce SaaS for small merchants who sell through Telegram and cannot hire a dev team. The owner talks, the agent drafts a plan, the owner approves, the server executes. Built solo over nine months.
+> A bilingual (FA/EN, RTL) AI-agent commerce SaaS for small merchants who sell through Telegram and cannot hire a dev team. The owner talks, the agent drafts a plan, the owner approves, the server executes. Built solo over eleven months.
 
 **Status:** engineering complete, pre-launch in operation — no traffic, no users yet. Not a live product; a verified engineering case study.
 
@@ -8,7 +8,7 @@
 
 ## Why it exists
 
-Small shop owners in Iran sell through Telegram and cannot hire a dev team. nex-store gives them a store that runs itself: the owner describes what they want in natural language, the agent plans, the owner approves, and the server executes safely. The hard problem was not "calling an LLM" — it was making an agent that can mutate money, inventory, and customer data without ever acting unilaterally, and proving that claim with reproducible evidence rather than assertions.
+Small shop owners in Iran sell through Telegram and cannot hire a dev team. nex-store gives them a store that runs itself: the owner describes what they want in natural language, the agent plans, the owner approves, and the server executes safely. The hard problem was not "calling an LLM" — it was making an agent that can mutate money, inventory, and customer data without ever acting unilaterally, and proving that claim with reproducible evidence rather than assertions. Core commerce (products, orders, stock, customers, settings) runs with zero model dependency.
 
 ## What is in this repository
 
@@ -23,16 +23,17 @@ Everything else (commits, tests, evals) is evidenced inside the PDF with `file:l
 
 ## Stack and key decisions
 
-- **Backend:** NestJS (Node.js/TypeScript), Fastify, PostgreSQL, Redis, Drizzle.
+- **Backend:** NestJS (Node.js/TypeScript) on Fastify, PostgreSQL, Redis, Drizzle.
 - **Agent orchestration:** hybrid LangChain + LangGraph (stateful graphs, human-in-the-loop approval).
 - **Transport/UI:** Vercel AI SDK (streaming, tool calling), React 19, Next.js, bilingual FA/EN with RTL.
 - **Safety:** a governed tool-contract registry — 100 tools (98 domain + 2 meta), each declaring access type, risk tier, and confirmation requirement.
+- **Monorepo:** pnpm 11.8 + Turborepo 2.10 — 2 apps (`server`, `store-admin`) and 7 shared packages (incl. `ui`, `contracts`).
 
 Decisions I would defend in an interview:
 
 1. **Agent proposes, server disposes.** The model never executes a state-mutating action. Every mutation goes through a server-side gate with 13 hard-deny rules and risk scoring. Trade-off: more latency and code, but a hallucination cannot move money.
 2. **Tools as contracts, not functions.** Each tool declares its schema, risk, and side effects in one `defineTool()` call; the registry enforces them. Trade-off: more boilerplate, but 100 tools stay auditable.
-3. **Money safety end to end.** Monetary operations use integer minor units, idempotency keys, and a double-entry ledger. Trade-off: slower iteration, but no floating-point money bugs.
+3. **Money-path tamper resistance.** The order tool accepts only a user and an address; Persian amounts are parsed in bigint fractions (never through JS number) and no amount field exists in the model's attack surface. Disclosed gaps: the total is still accumulated as a JS number above the parser, there is no idempotency key on the order path yet, and no payment gateway is integrated yet (COD + manual card-to-card). Trade-off: slower iteration, but a hallucination cannot set a price.
 
 ## Architecture (high level)
 
@@ -42,7 +43,7 @@ flowchart LR
   Agent -->|drafts plan| Gate["Safety gate (13 hard-deny rules, risk scoring, PII)"]
   Gate -->|approved plan| Server["NestJS server (tool contracts)"]
   Server -->|mutations| DB[(PostgreSQL + Redis)]
-  Server -->|streams| UI["Generative UI (15 primitives)"]
+  Server -->|streams| UI["Generative UI (27 components)"]
   Agent -.->|transport| VAI["Vercel AI SDK"]
 ```
 
@@ -54,16 +55,17 @@ All numbers below were computed from the repository (`git`, `rg`, `tokei`, `wc -
 
 | Metric | Value | Source |
 |---|---|---|
-| TypeScript/TSX lines | ~167K (~94K prod / ~73K test) | `git ls-files` + tokei |
+| TypeScript/TSX lines | ~230K (~140K prod / ~90K test) | `git ls-files` + `wc -l` |
 | Registered tools | 100 (98 domain + 2 meta) | governed registry |
-| State-mutating tools with hard-deny rules | 51 tools / 13 rules | safety runtime |
-| PII detectors | 44 | safety runtime |
-| Generative UI primitives | 15 | UI layer |
-| Unit + integration tests | 2,500+ | `rg` count |
+| State-mutating tools with hard-deny rules | 51 handlers / 13 rules | safety runtime |
+| PII detectors | 38 | safety runtime |
+| Generative UI components | 27 (26 model-visible + 1 system-only) | UI layer |
+| Unit + integration test cases | 3,500+ (619 files) | `rg` count |
 | End-to-end tests | 220+ | Playwright |
 | Eval scenarios | 169 | eval suite |
-| Commits / active days | 865 / 167 | `git log`, single author |
-| Development window | 2026-01-30 → 2026-11-07 | `git log` |
+| State channels | 22 | LangGraph state schema |
+| Commits / active days | 990 / 188 | `git log`, single author |
+| Development window | 2026-01-30 → 2026-12-22 | `git log` |
 
 ## Testing and verification
 
@@ -81,7 +83,7 @@ All numbers below were computed from the repository (`git`, `rg`, `tokei`, `wc -
 
 ## Authorship
 
-Built solo by Mahan Fakhimi (Tehran, Iran, UTC+3:30) over nine months (2026-01-30 → 2026-11-07), 865 commits across 167 active days, single author. Independent contractor (B2B). Contact: dev.mahanfakhimi@gmail.com · Telegram @mahan_fk_dev · https://github.com/mahan-fk
+Built solo by Mahan Fakhimi (Tehran, Iran, UTC+3:30) over eleven months (2026-01-30 → 2026-12-22), 990 commits across 188 active days, single author. Independent contractor (B2B). Contact: dev.mahanfakhimi@gmail.com · Telegram @mahan_fk_dev · https://github.com/mahan-fk
 
 ## License
 
